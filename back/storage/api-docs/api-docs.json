@@ -437,6 +437,86 @@
                 ]
             }
         },
+        "/api/pomodoros": {
+            "get": {
+                "tags": [
+                    "Pomodoros"
+                ],
+                "summary": "Obtiene el número total de pomodoros completados por el usuario",
+                "operationId": "960be619d57015825ba23d31e05683de",
+                "responses": {
+                    "200": {
+                        "description": "Total de pomodoros devuelto exitosamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "count": {
+                                            "type": "integer",
+                                            "example": 42
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Pomodoros"
+                ],
+                "summary": "Guarda una sesión de pomodoro completada",
+                "operationId": "e429160f7f74c608c5e7b56cb7b5caf8",
+                "responses": {
+                    "201": {
+                        "description": "Sesión de pomodoro guardada exitosamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer",
+                                            "example": 1
+                                        },
+                                        "user_id": {
+                                            "type": "integer",
+                                            "example": 1
+                                        },
+                                        "created_at": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "updated_at": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/tareas": {
             "get": {
                 "tags": [
@@ -784,13 +864,11 @@
             }
         },
         "securitySchemes": {
-            "bearerAuth": {
-                "type": "http",
-                "description": "Autenticación con Bearer Token (JWT)",
+            "sanctum": {
+                "type": "apiKey",
+                "description": "Enter token in format (Bearer <token>)",
                 "name": "Authorization",
-                "in": "header",
-                "bearerFormat": "JWT",
-                "scheme": "bearer"
+                "in": "header"
             }
         }
     },
@@ -804,8 +882,17 @@
             "description": "Eventos"
         },
         {
+            "name": "Pomodoros",
+            "description": "Pomodoros"
+        },
+        {
             "name": "Tareas",
             "description": "Tareas"
+        }
+    ],
+    "security": [
+        {
+            "sanctum": []
         }
     ]
 }
