@@ -16,6 +16,8 @@ class Tarea extends Model
         'descripcion',
         'fecha_limite',
         'estado',
+        'fecha_inicio',
+        'fecha_fin'
     ];
 
     public function user()

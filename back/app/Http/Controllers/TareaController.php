@@ -97,7 +97,8 @@ class TareaController extends Controller
         $validated = $request->validate([
             'titulo' => 'required|string|max:255',
             'descripcion' => 'nullable|string',
-            'fecha_limite' => 'nullable|date',
+            'fecha_inicio' => 'required|date_format:Y-m-d H:i:s',
+            'fecha_fin' => 'nullable|date_format:Y-m-d H:i:s|after_or_equal:fecha_inicio',
             'estado' => 'nullable|in:pendiente,completada'
         ]);
 
@@ -177,7 +178,8 @@ class TareaController extends Controller
         $validated = $request->validate([
             'titulo' => 'sometimes|required|string|max:255',
             'descripcion' => 'nullable|string',
-            'fecha_limite' => 'nullable|date',
+            'fecha_inicio' => 'required|date_format:Y-m-d H:i:s',
+            'fecha_fin' => 'nullable|date_format:Y-m-d H:i:s|after_or_equal:fecha_inicio',
             'estado' => 'nullable|in:pendiente,completada'
         ]);
 

@@ -2,6 +2,15 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
+export interface Tarea {
+  id: number;
+  titulo: string;
+  descripcion?: string;
+  fecha_inicio: string;
+  fecha_fin?: string;
+  etiqueta?: string;
+
+}
 @Injectable({
   providedIn: 'root'
 })
@@ -20,23 +29,23 @@ export class TareasService {
     };
   }
 
-  getTareas(): Observable<any> {
-    return this.http.get(this.apiUrl, this.getHeaders());
+  getAllT(): Observable<Tarea[]> {
+    return this.http.get<Tarea[]>(this.apiUrl)
   }
 
   getTarea(id: number): Observable<any> {
     return this.http.get(`${this.apiUrl}/${id}`, this.getHeaders());
   }
 
-  crearTarea(data: any): Observable<any> {
-    return this.http.post(this.apiUrl, data, this.getHeaders());
-  }
-
-  actualizarTarea(id: number, data: any): Observable<any> {
-    return this.http.put(`${this.apiUrl}/${id}`, data, this.getHeaders());
-  }
-
-  eliminarTarea(id: number): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/${id}`, this.getHeaders());
-  }
+  create(data: Partial<Tarea>): Observable<Tarea> {
+      return this.http.post<Tarea>(this.apiUrl, data);
+    }
+  
+    update(id: number, data: Partial<Tarea>): Observable<Tarea> {
+      return this.http.put<Tarea>(`${this.apiUrl}/${id}`, data);
+    }
+  
+    delete(id: number): Observable<any> {
+      return this.http.delete(`${this.apiUrl}/${id}`);
+    }
 }

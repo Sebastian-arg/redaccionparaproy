@@ -156,6 +156,8 @@
 </div>
 }
 
+
+<!-- EVENTOOOSSSSSSSSSSSSSSSSS -->
 @if (modalEventosOpen()) {
 <div class="modal-overlay" (click)="closeEventosModal()">
 <div class="modal eventos-modal" (click)="$event.stopPropagation()">
@@ -184,7 +186,7 @@
 
 
           <div class="event-time">
-            @if (evt.fecha_inicio.includes('T00:00:00') || !evt.fecha_inicio.includes('T')) {
+            @if (evt.fecha_inicio.endsWith('00:00:00') && evt.fecha_fin?.endsWith('00:00:00')) {
               <span class="badge-dia">Todo el día</span>
             } @else {
               <span>
@@ -253,11 +255,14 @@
 </div>
 }
 
+
+
+
 @if (modalTareasOpen()) {
 <div class="modal-overlay" (click)="closeTareasModal()">
 <div class="modal tareas-modal" (click)="$event.stopPropagation()">
   <div class="modal-header">
-    <h2>🗒️ Tareas de {{ currentMonthTareas() | date:'MMMM yyyy' | titlecase }}</h2>
+    <h2>📌 Tareas de {{ currentMonthTareas() | date:'MMMM yyyy' | titlecase }}</h2>
     <button class="btn-close" (click)="closeTareasModal()">✕</button>
   </div>
   <div class="modal-navigation">
@@ -267,49 +272,90 @@
   </div>
   @if (!(agregandoTarea() || editandoTarea() !== null)) {
   <div class="modal-actions-top">
-    <button class="btn-primary" (click)="startAgregarTarea()">+ Nueva Tarea</button>
+    <button class="btn-primary" (click)="startAgregarTarea()">+ Nueva tarea</button>
     <span class="muted">{{ tareasFiltradas().length }} tarea(s)</span>
   </div>
   <div class="event-list">
     @if (tareasFiltradas().length === 0) {
-      <div class="empty">No hay tareas en este mes.</div>
+    <div class="empty">No hay tareas en este mes.</div>
     } @else {
-      @for (t of tareasFiltradas(); track t.id) {
-        <div class="event-item">
-          <div class="event-info">
-            <div class="event-title">{{ t.titulo }}</div>
-            <div class="event-date">{{ t.fecha_limite | date:'EEEE d MMM y' }}</div>
-            @if (t.descripcion) {
-              <div class="event-desc">{{ t.descripcion }}</div>
+    @for (tar of tareasFiltradas(); track tar.id) {
+      <div class="event-item">
+        <div class="event-info">
+          <div class="event-title">{{ tar.titulo }}</div>
+
+
+          <div class="event-time">
+            @if (tar.fecha_inicio.endsWith('00:00:00') && tar.fecha_fin?.endsWith('00:00:00')) {
+              <span class="badge-dia">Todo el día</span>
+            } @else {
+              <span>
+                {{ tar.fecha_inicio | date:'shortTime' }}
+                @if (tar.fecha_fin) {
+                  - {{ tar.fecha_fin | date:'shortTime' }}
+                }
+              </span>
             }
           </div>
-          <div class="event-actions">
-            <button class="btn-sm" (click)="startEditarTarea(t.id)">Editar</button>
-            <button class="btn-sm danger" (click)="eliminarTarea(t.id)">Borrar</button>
-          </div>
+
+          <div class="event-date">{{ tar.fecha_inicio | date:'EEEE d MMM y' }}</div>
+          @if (tar.descripcion) {
+          <div class="event-desc">{{ tar.descripcion }}</div>
+          }
         </div>
-      }
+        <div class="event-actions">
+          <button class="btn-sm" (click)="startEditarTarea(tar.id)">Editar</button>
+          <button class="btn-sm danger" (click)="eliminarTarea(tar.id)">Borrar</button>
+        </div>
+      </div>
+    }
     }
   </div>
   }
 
   @if (agregandoTarea() || editandoTarea() !== null) {
-    <hr class="form-divider" />
-    <div class="form-section">
-      <h3>@if (editandoTarea() !== null) { Editar Tarea } @else { Nueva Tarea }</h3>
-      <label for="tareaTitulo">Título</label>
-      <input type="text" id="tareaTitulo" [(ngModel)]="tareaTitulo" />
-      <label for="tareaFecha">Fecha</label>
-      <input type="date" id="tareaFecha" [(ngModel)]="tareaFecha" />
-      <label for="tareaDescripcion">Descripción</label>
-      <textarea rows="3" id="tareaDescripcion" [(ngModel)]="tareaDescripcion"></textarea>
-      <div class="form-actions">
-        <button class="btn-cancel" (click)="cancelarFormularioTarea(false)">Cancelar</button>
-        <button class="btn-save" (click)="guardarTarea()">Guardar</button>
-      </div>
+  <hr class="form-divider" />
+  <div class="form-section">
+    <h3>@if (editandoTarea() !== null) { Editar Tarea } @else { Nuevo Tarea }</h3>
+    <label for="tareaTitulo">Título</label>
+    <input type="text" id="tareaTitulo" [(ngModel)]="tareaTitulo" />
+
+<label for="tareaFecha">Fecha</label>
+    <input type="date" id="tareaFecha" [(ngModel)]="tareaFecha" />
+
+    <div class="toggle-container">
+      <label class="switch">
+        <input type="checkbox" [(ngModel)]="tareaTodoElDia" />
+        <span class="slider"></span>
+      </label>
+      <span>{{ tareaTodoElDia ?
+        'Todo el día' : 'tarea con horario' }}</span>
     </div>
+
+    @if (!tareaTodoElDia) {
+      <div class="horarios-container">
+        <label for="horaInicio">Hora de inicio</label>
+        <input type="time" id="horaInicio" [(ngModel)]="tareaHoraInicio" />
+
+        <label for="horaFin">Hora de fin</label>
+        <input type="time" id="horaFin" [(ngModel)]="tareaHoraFin" />
+      </div>
+    }
+
+    <label for="tareaDescripcion">Descripción</label>
+    <textarea rows="3" id="tareaDescripcion" [(ngModel)]="tareaDescripcion"></textarea>
+
+    <div class="form-actions">
+      <button class="btn-cancel" (click)="cancelarFormularioTarea(false)">Cancelar</button>
+      <button class="btn-save" (click)="guardarTarea()">Guardar</button>
+    </div>
+  </div>
   }
 </div>
 </div>
 }
+
+
+
+
 </div>

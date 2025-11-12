@@ -44,20 +44,16 @@ interface CalendarEvent {
 interface CalendarTarea {
   id: number;
   titulo: string;
-  fecha_limite: string;
+  fecha_inicio: string;
+  fecha_fin?: string;
   descripcion?: string;
   etiqueta?: string;
 }
 
-// 
-// FUNCIÓN DE UTILIDAD: Obtener el inicio de la semana (Lunes)
-// 
+
 function getStartOfWeek(date: Date): Date {
   const d = new Date(date);
   let day = d.getDay(); // 0 (Dom) a 6 (Sáb)
-  
-  // Mapea Domingo (0) a 6 y otros días (1-6) a (día - 1) para obtener el desfase hasta el Lunes.
-  // Ejemplo: Lunes (1) -> 0 desfase. Jueves (4) -> 3 desfase. Domingo (0) -> 6 desfase.
   day = day === 0 ? 6 : day - 1; 
   
   const diff = d.getDate() - day; // Ajusta la fecha al Lunes
@@ -107,6 +103,11 @@ export class CalendarioComponent implements OnInit {
   eventoHoraInicio = ''; // Inicializado a cadena vacía
   eventoHoraFin = ''; // Inicializado a cadena vacía
   eventoTodoElDia = true; // Por defecto es 'Todo el día'
+
+
+  tareaHoraInicio = ''; // Inicializado a cadena vacía
+  tareaHoraFin = ''; // Inicializado a cadena vacía
+  tareaTodoElDia = true; // Por defecto es 'Todo el día'
 
   tareas = signal<CalendarTarea[]>([]);
   modalTareasOpen = signal(false);
@@ -234,7 +235,7 @@ export class CalendarioComponent implements OnInit {
 
   countTareas(date: Date): number {
     return this.tareas().filter(t => {
-      const tareaDate = new Date(t.fecha_limite + 'T00:00:00');
+      const tareaDate = new Date(t.fecha_inicio + 'T00:00:00');
       return this.isSameDay(tareaDate, date);
     }).length;
   }
@@ -249,8 +250,8 @@ export class CalendarioComponent implements OnInit {
   }
 
   cargarTareas() {
-    this.tareasService.getTareas().subscribe({
-      next: (data) => this.tareas.set(data as CalendarTarea[]),
+    this.tareasService.getAllT().subscribe({
+      next: (data) => this.tareas.set(data),
       error: (err) => console.error('ERROR cargando tareas:', err)
     });
   }
@@ -269,7 +270,7 @@ export class CalendarioComponent implements OnInit {
   tareasFiltradas = computed(() => {
     const currentMonth = this.currentMonthTareas();
     return this.tareas().filter(t => {
-      const tareaDate = new Date(t.fecha_limite);
+      const tareaDate = new Date(t.fecha_inicio);
       return tareaDate.getFullYear() === currentMonth.getFullYear() &&
              tareaDate.getMonth() === currentMonth.getMonth();
     });
@@ -326,24 +327,42 @@ export class CalendarioComponent implements OnInit {
   }
 
   startEditarEvento(id: number) {
-    const evt = this.eventos().find(e => e.id === id);
-    if (!evt) return;
+  const evt = this.eventos().find(e => e.id === id);
+  if (!evt) return;
 
-    this.agregandoEvento.set(false);
-    this.editandoEvento.set(id);
+  this.agregandoEvento.set(false);
+  this.editandoEvento.set(id);
 
-    this.eventoTitulo = evt.titulo;
+  this.eventoTitulo = evt.titulo;
 
-    //hora
-    this.eventoFecha = evt.fecha_inicio.split('T')[0];
-    this.eventoHoraInicio = evt.fecha_inicio.split('T')[1]?.slice(0,5) || '';
-    this.eventoHoraFin = evt.fecha_fin ? evt.fecha_fin.split('T')[1]?.slice(0,5) || '' : '';
-    
-    this.eventoDescripcion = evt.descripcion || '';
-    
-    // ✅ Configurar el switch: si no hay hora de inicio, es "Todo el día"
-    this.eventoTodoElDia = !this.eventoHoraInicio;
+  // Extraer fecha y hora del formato Y-m-d H:i:s
+  if (evt.fecha_inicio.includes('T')) {
+    const [fecha, hora] = evt.fecha_inicio.split('T');
+    this.eventoFecha = fecha;
+    this.eventoHoraInicio = hora?.slice(0, 5) || '';
+  } else {
+    const [fecha, hora] = evt.fecha_inicio.split(' ');
+    this.eventoFecha = fecha;
+    this.eventoHoraInicio = hora?.slice(0, 5) || '';
   }
+
+  if (evt.fecha_fin) {
+    if (evt.fecha_fin.includes('T')) {
+      const [fecha, hora] = evt.fecha_fin.split('T');
+      this.eventoHoraFin = hora?.slice(0, 5) || '';
+    } else {
+      const [fecha, hora] = evt.fecha_fin.split(' ');
+      this.eventoHoraFin = hora?.slice(0, 5) || '';
+    }
+  } else {
+    this.eventoHoraFin = '';
+  }
+
+  this.eventoDescripcion = evt.descripcion || '';
+
+  // Si no hay hora, es "todo el día"
+  this.eventoTodoElDia = !this.eventoHoraInicio;
+}
 
   cancelarFormularioEvento(close = true) {
     this.agregandoEvento.set(false);
@@ -361,54 +380,102 @@ export class CalendarioComponent implements OnInit {
   // calendario3.txt (Parte TypeScript)
 
   guardarEvento() {
-    // ✅ Adaptar data para soportar la construcción de fecha/hora
-    const data: { 
-      titulo: string; 
-      descripcion: string; 
-      fecha_inicio?: string; 
-      fecha_fin?: string; 
-    } = {
-      titulo: this.eventoTitulo.trim(),
-      descripcion: this.eventoDescripcion,
-    };
+  if (!this.eventoTitulo.trim() || !this.eventoFecha) {
+    console.warn('Completar título y fecha');
+    return;
+  }
 
-    // ✅ Construir la fecha de inicio completa (fecha + hora si no es todo el día)
-    const fechaInicioCompleta = this.eventoHoraInicio && !this.eventoTodoElDia ?
-      `${this.eventoFecha}T${this.eventoHoraInicio}:00` : `${this.eventoFecha}T00:00:00`;
+  // ✅ Función auxiliar para convertir formato Angular → Laravel
+  const formatearFecha = (fecha: string, hora: string | undefined, todoElDia: boolean): string => {
+    // Angular da: "2025-11-12" y "16:45" o vacío
+    // Laravel espera: "2025-11-12 16:45:00"
+    const horaFinal = (!todoElDia && hora) ? `${hora}:00` : '00:00:00';
+    return `${fecha} ${horaFinal}`;
+  };
 
-    // ✅ Construir la fecha de fin completa (si existe y no es todo el día)
-    const fechaFinCompleta = this.eventoHoraFin && !this.eventoTodoElDia ?
-      `${this.eventoFecha}T${this.eventoHoraFin}:00` : undefined;
+  const data = {
+    titulo: this.eventoTitulo.trim(),
+    descripcion: this.eventoDescripcion,
+    fecha_inicio: formatearFecha(this.eventoFecha, this.eventoHoraInicio, this.eventoTodoElDia),
+    fecha_fin: this.eventoHoraFin
+      ? formatearFecha(this.eventoFecha, this.eventoHoraFin, this.eventoTodoElDia)
+      : formatearFecha(this.eventoFecha, this.eventoHoraInicio, this.eventoTodoElDia)
+  };
 
-    data.fecha_inicio = fechaInicioCompleta;
-    data.fecha_fin = fechaFinCompleta;
-    
-    if (!data.titulo || !data.fecha_inicio) {
+  console.log('📤 Enviando evento:', data);
+
+  // ✅ Si está editando
+  if (this.editandoEvento() !== null) {
+    const id = this.editandoEvento()!;
+    this.eventosService.update(id, data).subscribe({
+      next: (actualizado) => {
+        this.eventos.update(prev => prev.map(e => e.id === id ? actualizado : e));
+        this.cancelarFormularioEvento();
+      },
+      error: (err) => console.error('Error actualizando evento', err)
+    });
+  } 
+  // ✅ Si está creando
+  else {
+    this.eventosService.create(data as any).subscribe({
+      next: (nuevo) => {
+        this.eventos.update(prev => [...prev, nuevo]);
+        this.cancelarFormularioEvento();
+      },
+      error: (err) => console.error('Error creando evento', err)
+    });
+  }
+  }
+//_---------------------------------
+  guardarTarea() {
+    if (!this.tareaTitulo.trim() || !this.tareaFecha) {
       console.warn('Completar título y fecha');
       return;
     }
 
-    if (this.editandoEvento() !== null) {
-      const id = this.editandoEvento()!;
-      this.eventosService.update(id, data).subscribe({
+    // ✅ Función auxiliar para convertir formato Angular → Laravel
+    const formatearFecha = (fecha: string, hora: string | undefined, todoElDia: boolean): string => {
+      // Angular da: "2025-11-12" y "16:45" o vacío
+      // Laravel espera: "2025-11-12 16:45:00"
+      const horaFinal = (!todoElDia && hora) ? `${hora}:00` : '00:00:00';
+      return `${fecha} ${horaFinal}`;
+    };
+
+    const data = {
+      titulo: this.tareaTitulo.trim(),
+      descripcion: this.tareaDescripcion,
+      fecha_inicio: formatearFecha(this.tareaFecha, this.tareaHoraInicio, this.tareaTodoElDia),
+      fecha_fin: this.tareaHoraFin
+        ? formatearFecha(this.tareaFecha, this.tareaHoraFin, this.tareaTodoElDia)
+        : formatearFecha(this.tareaFecha, this.tareaHoraInicio, this.tareaTodoElDia)
+    };
+
+    console.log('📤 Enviando Tarea', data);
+
+    // ✅ Si está editando
+    if (this.editandoTarea() !== null) {
+      const id = this.editandoTarea()!;
+      this.tareasService.update(id, data).subscribe({
         next: (actualizado) => {
           this.eventos.update(prev => prev.map(e => e.id === id ? actualizado : e));
-          this.cancelarFormularioEvento();
+          this.cancelarFormularioTarea();
         },
-        error: (err) => console.error('Error actualizando evento', err)
+        error: (err) => console.error('Error actualizando tarea', err)
       });
-    } else {
-      this.eventosService.create(data as any).subscribe({
+    } 
+    // ✅ Si está creando
+    else {
+      this.tareasService.create(data as any).subscribe({
         next: (nuevo) => {
-          this.eventos.update(prev => [...prev, nuevo]);
-          this.cancelarFormularioEvento();
+          this.tareas.update(prev => [...prev, nuevo]);
+          this.cancelarFormularioTarea();
         },
-        error: (err) => console.error('Error creando evento', err)
+        error: (err) => console.error('Error creando tarea', err)
       });
     }
-  
-
   }
+//-----------------------------------
+
 
   eliminarEvento(id: number) {
     if (!window.confirm('¿Eliminar este evento?')) return;
@@ -448,23 +515,53 @@ export class CalendarioComponent implements OnInit {
   startAgregarTarea(dateToPreload?: Date | null) {
     this.agregandoTarea.set(true);
     this.editandoTarea.set(null);
-    this.tareaTitulo = '';
+
     const date = dateToPreload || new Date();
-    this.tareaFecha = this.datePipe.transform(date, 'yyyy-MM-dd') || '';
+
+    this.tareaTitulo = '';
     this.tareaDescripcion = '';
+    this.tareaFecha = this.datePipe.transform(date, 'yyyy-MM-dd') || '';
+
+    this.tareaTodoElDia = true;
   }
 
   startEditarTarea(id: number) {
-    const t = this.tareas().find(e => e.id === id);
-    if (!t) return;
+    const tar = this.tareas().find(e => e.id === id);
+    if (!tar) return;
 
     this.agregandoTarea.set(false);
     this.editandoTarea.set(id);
 
-    this.tareaTitulo = t.titulo;
-    this.tareaFecha = t.fecha_limite;
-    this.tareaDescripcion = t.descripcion || '';
-  }
+    this.tareaTitulo = tar.titulo;
+
+    // Extraer fecha y hora del formato Y-m-d H:i:s
+    if (tar.fecha_inicio.includes('T')) {
+      const [fecha, hora] = tar.fecha_inicio.split('T');
+      this.tareaFecha = fecha;
+      this.tareaHoraInicio = hora?.slice(0, 5) || '';
+    } else {
+      const [fecha, hora] = tar.fecha_inicio.split(' ');
+      this.tareaFecha = fecha;
+      this.tareaHoraInicio = hora?.slice(0, 5) || '';
+    }
+
+    if (tar.fecha_fin) {
+      if (tar.fecha_fin.includes('T')) {
+        const [fecha, hora] = tar.fecha_fin.split('T');
+        this.tareaHoraFin = hora?.slice(0, 5) || '';
+      } else {
+        const [fecha, hora] = tar.fecha_fin.split(' ');
+        this.tareaHoraFin = hora?.slice(0, 5) || '';
+      }
+    } else {
+      this.tareaHoraFin = '';
+    }
+
+    this.tareaDescripcion = tar.descripcion || '';
+
+    // Si no hay hora, es "todo el día"
+    this.tareaTodoElDia = !this.tareaHoraInicio;
+}
 
   cancelarFormularioTarea(close = true) {
     this.agregandoTarea.set(false);
@@ -475,12 +572,16 @@ export class CalendarioComponent implements OnInit {
 
     if (close) this.modalTareasOpen.set(false);
   }
-
+/*
   guardarTarea() {
+    const fechaCompleta = (!this.tareaTodoElDia && this.tareaHora)
+      ? `${this.tareaFecha}T${this.tareaHora}:00`
+      : `${this.tareaFecha}T00:00:00`;
+
     const data = {
       titulo: this.tareaTitulo.trim(),
-      fecha_limite: this.tareaFecha,
-      descripcion: this.tareaDescripcion
+      descripcion: this.tareaDescripcion,
+      fecha_limite: fechaCompleta
     };
 
     if (!data.titulo || !data.fecha_limite) {
@@ -489,36 +590,32 @@ export class CalendarioComponent implements OnInit {
     }
 
     if (this.editandoTarea() !== null) {
-      const id = this.editandoTarea()!;
-      this.tareasService.actualizarTarea(id, data).subscribe({
+      this.tareasService.actualizarTarea(this.editandoTarea()!, data).subscribe({
         next: () => {
           this.cargarTareas();
           this.cancelarFormularioTarea();
         },
         error: (err) => console.error('Error editando tarea', err)
       });
-      return;
+    } else {
+      this.tareasService.crearTarea(data).subscribe({
+        next: () => {
+          this.cargarTareas();
+          this.cancelarFormularioTarea();
+        },
+        error: (err) => console.error('Error creando tarea', err)
+      });
     }
-
-    this.tareasService.crearTarea(data).subscribe({
-      next: () => {
-        this.cargarTareas();
-        this.cancelarFormularioTarea();
-      },
-      error: (err) => console.error('Error creando tarea', err)
-    });
   }
-
+*/
   eliminarTarea(id: number) {
     if (!window.confirm('¿Eliminar esta tarea?')) return;
 
-    this.tareasService.eliminarTarea(id).subscribe({
-      next: () => {
-        this.cargarTareas();
-        if (this.editandoTarea() === id) this.cancelarFormularioTarea();
-      },
-      error: (err) => console.error('Error eliminando tarea', err)
+    this.tareasService.delete(id).subscribe({
+      next: () => this.tareas.update(prev => prev.filter(e => e.id !== id))
     });
+
+    if (this.editandoTarea() === id) this.cancelarFormularioTarea();
   }
 
   openSelectionModal(date: Date) {
