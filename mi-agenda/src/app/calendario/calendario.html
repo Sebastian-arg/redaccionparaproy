@@ -152,6 +152,38 @@
         <span>Nueva Tarea</span>
       </button>
     </div>
+    <div class="modal-content">
+  
+  
+    <hr> <div class="agenda-dia">
+        <h4>Eventos</h4>
+        <div *ngIf="eventosDelDia().length === 0" class="empty-state">
+            <small>Nada programado.</small>
+        </div>
+        
+        <ul class="lista-items">
+            <li *ngFor="let evento of eventosDelDia()" class="item-evento">
+                <span class="hora">
+                    {{ (evento.fecha_inicio | date:'HH:mm') === '00:00' ? 'Todo el día' : (evento.fecha_inicio | date:'HH:mm') }}
+                </span>
+                <span class="titulo">{{ evento.titulo }}</span>
+            </li>
+        </ul>
+
+        <h4>Tareas</h4>
+        <div *ngIf="tareasDelDia().length === 0" class="empty-state">
+            <small>No hay tareas.</small>
+        </div>
+
+        <ul class="lista-items">
+            <li *ngFor="let tarea of tareasDelDia()" class="item-tarea">
+                <span class="check">☐</span> <span class="titulo">{{ tarea.titulo }}</span>
+                 <button (click)="startEditarTarea(tarea.id); openTareasModalList()" class="btn-icon">✏️</button>
+            </li>
+        </ul>
+    </div>
+
+</div>
   </div>
 </div>
 }

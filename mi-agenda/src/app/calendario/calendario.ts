@@ -77,6 +77,32 @@ function getStartOfWeek(date: Date): Date {
 })
 export class CalendarioComponent implements OnInit {
 
+
+
+  // ✅ 1. Propiedad computada para filtrar EVENTOS del día seleccionado
+  eventosDelDia = computed(() => {
+    const selected = this.selectedDate();
+    if (!selected) return []; // Si no hay fecha seleccionada, array vacío
+
+    return this.eventos().filter(e => {
+      // Aseguramos compatibilidad con tu formato de fecha (YYYY-MM-DD HH:mm:ss o ISO)
+      const fechaEvento = new Date(e.fecha_inicio);
+      return this.isSameDay(fechaEvento, selected);
+    });
+  });
+
+  // ✅ 2. Propiedad computada para filtrar TAREAS del día seleccionado
+  tareasDelDia = computed(() => {
+    const selected = this.selectedDate();
+    if (!selected) return [];
+
+    return this.tareas().filter(t => {
+      const fechaTarea = new Date(t.fecha_inicio);
+      return this.isSameDay(fechaTarea, selected);
+    });
+  });
+
+
   viewMode = signal<ViewMode>('month');
   current = signal<Date>(new Date());
   modalSeleccionOpen = signal(false);
@@ -167,7 +193,7 @@ export class CalendarioComponent implements OnInit {
     startDate.setDate(firstDay.getDate() - startDayOfWeek);
 
     const days: CalendarDay[] = [];
-    const total = 42;
+    const total = 35;
 
     for (let i = 0; i < total; i++) {
       const date = new Date(startDate);
@@ -228,20 +254,18 @@ export class CalendarioComponent implements OnInit {
 
   countEvents(date: Date): number {
     return this.eventos().filter(e => {
-      const eventDate = new Date(e.fecha_inicio.split('T')[0]);
+      const eventDate = new Date(e.fecha_inicio); 
       return this.isSameDay(eventDate, date);
     }).length;
-  }
+}
 
-  countTareas(date: Date): number {
+countTareas(date: Date): number {
     return this.tareas().filter(t => {
-      const tareaDate = new Date(t.fecha_inicio + 'T00:00:00');
+      const tareaDate = new Date(t.fecha_inicio);
       return this.isSameDay(tareaDate, date);
     }).length;
-  }
-  // 
+}
 
-  // MÉTODOS DE CRUD y MODALES
   cargarEventos() {
     this.eventosService.getAll().subscribe({
       next: (data) => this.eventos.set(data),
