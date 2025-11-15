@@ -6,6 +6,17 @@
 <h2 class="logo">Agenda Personal</h2>
 </a>
 
+<!-- ✅ Barra de búsqueda en el sidebar -->
+<div class="search-container">
+  <input type="text"
+         [(ngModel)]="searchTerm"
+         placeholder="Buscar eventos y tareas..."
+         class="search-input" />
+  <button *ngIf="isSearching()" (click)="clearSearch()" class="clear-search-btn">
+    <i class="fa-solid fa-xmark"></i>
+  </button>
+</div>
+
 <nav class="menu">
 
     <a routerLink="/calendario" routerLinkActive="active">
@@ -44,8 +55,54 @@
 <!-- ✅ RouterOutlet para renderizar rutas hijas como Pomodoro -->
 <router-outlet #o="outlet"></router-outlet>
 
-<!-- ✅ El calendario se oculta si una ruta hija está activa -->
-<div class="calendar-view" *ngIf="!o.isActivated">
+<!-- ✅ Sección de resultados de búsqueda -->
+@if (isSearching()) {
+<div class="search-results-view">
+  <div class="search-header">
+    <h2>Resultados de búsqueda</h2>
+    <span class="results-count">{{ searchResults().length }} resultado{{ searchResults().length === 1 ? '' : 's' }}</span>
+  </div>
+  <div class="search-results-list">
+    @if (searchResults().length === 0) {
+    <div class="empty-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <p>No se encontraron eventos o tareas con ese título.</p>
+    </div>
+    } @else {
+    @for (item of searchResults(); track item.id) {
+      <div class="search-result-item" [class.evento]="item.tipo === 'evento'" [class.tarea]="item.tipo === 'tarea'">
+        <div class="result-icon">
+          @if (item.tipo === 'evento') {
+            <i class="fa-regular fa-clock"></i>
+          } @else {
+            <i class="fa-regular fa-circle-check"></i>
+          }
+        </div>
+        <div class="result-content">
+          <div class="result-title">{{ item.titulo }}</div>
+          <div class="result-date">{{ item.fecha_inicio | date:'EEEE d MMMM y' }}</div>
+          @if (item.descripcion) {
+          <div class="result-desc">{{ item.descripcion }}</div>
+          }
+        </div>
+        <div class="result-actions">
+          @if (item.tipo === 'evento') {
+            <button class="btn-sm" (click)="startEditarEvento(item.id); openEventosModalList()">Editar</button>
+            <button class="btn-sm danger" (click)="eliminarEvento(item.id)">Borrar</button>
+          } @else {
+            <button class="btn-sm" (click)="startEditarTarea(item.id); openTareasModalList()">Editar</button>
+            <button class="btn-sm danger" (click)="eliminarTarea(item.id)">Borrar</button>
+          }
+        </div>
+      </div>
+    }
+    }
+  </div>
+</div>
+}
+
+<!-- ✅ El calendario se oculta si una ruta hija está activa o si hay búsqueda -->
+<div class="calendar-view" *ngIf="!o.isActivated && !isSearching()">
 <div class="calendar-controls">
 <div class="nav-buttons">
 <button class="control-btn" (click)="navigate(-1)" aria-label="Anterior">&leftarrow;</button>

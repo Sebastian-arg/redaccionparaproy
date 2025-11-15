@@ -108,6 +108,28 @@ export class CalendarioComponent implements OnInit {
   modalSeleccionOpen = signal(false);
   selectedDate = signal<Date | null>(null);
 
+  // ✅ Propiedad para la búsqueda
+  searchTerm = signal<string>('');
+
+  // ✅ Propiedad computada para verificar si hay búsqueda activa
+  isSearching = computed(() => this.searchTerm().trim().length > 0);
+
+  // ✅ Propiedad computada para resultados de búsqueda
+  searchResults = computed(() => {
+    const term = this.searchTerm().trim().toLowerCase();
+    if (!term) return [];
+
+    const eventosFiltrados = this.eventos().filter(e =>
+      e.titulo.toLowerCase().includes(term)
+    ).map(e => ({ ...e, tipo: 'evento' as const }));
+
+    const tareasFiltradas = this.tareas().filter(t =>
+      t.titulo.toLowerCase().includes(term)
+    ).map(t => ({ ...t, tipo: 'tarea' as const }));
+
+    return [...eventosFiltrados, ...tareasFiltradas];
+  });
+
   // Meses actuales para navegación en modales
   currentMonthEventos = signal<Date>(new Date());
   currentMonthTareas = signal<Date>(new Date());
@@ -481,12 +503,13 @@ countTareas(date: Date): number {
       const id = this.editandoTarea()!;
       this.tareasService.update(id, data).subscribe({
         next: (actualizado) => {
-          this.eventos.update(prev => prev.map(e => e.id === id ? actualizado : e));
+          this.tareas.update(prev => prev.map(t => t.id === id ? actualizado : t));
           this.cancelarFormularioTarea();
         },
         error: (err) => console.error('Error actualizando tarea', err)
       });
-    } 
+    }
+
     // ✅ Si está creando
     else {
       this.tareasService.create(data as any).subscribe({
@@ -669,6 +692,11 @@ countTareas(date: Date): number {
   logout() {
     // Lógica de logout simulada (a completar según tu autenticación)
     console.log("Cerrando sesión...");
-    this.router.navigate(['/login']); 
+    this.router.navigate(['/login']);
+  }
+
+  // ✅ Método para limpiar búsqueda
+  clearSearch() {
+    this.searchTerm.set('');
   }
 }
