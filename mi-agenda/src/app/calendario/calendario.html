@@ -177,8 +177,7 @@
 
         <ul class="lista-items">
             <li *ngFor="let tarea of tareasDelDia()" class="item-tarea">
-                <span class="check">☐</span> <span class="titulo">{{ tarea.titulo }}</span>
-                 <button (click)="startEditarTarea(tarea.id); openTareasModalList()" class="btn-icon">✏️</button>
+                <span class="check"></span> <span class="titulo">{{ tarea.titulo }}</span>
             </li>
         </ul>
     </div>
@@ -318,14 +317,12 @@
 
 
           <div class="event-time">
-            @if (tar.fecha_inicio.endsWith('00:00:00') && tar.fecha_fin?.endsWith('00:00:00')) {
+            @if (tar.fecha_inicio.endsWith('00:00:00')) {
               <span class="badge-dia">Todo el día</span>
             } @else {
               <span>
                 {{ tar.fecha_inicio | date:'shortTime' }}
-                @if (tar.fecha_fin) {
-                  - {{ tar.fecha_fin | date:'shortTime' }}
-                }
+    
               </span>
             }
           </div>
@@ -369,8 +366,7 @@
         <label for="horaInicio">Hora de inicio</label>
         <input type="time" id="horaInicio" [(ngModel)]="tareaHoraInicio" />
 
-        <label for="horaFin">Hora de fin</label>
-        <input type="time" id="horaFin" [(ngModel)]="tareaHoraFin" />
+        
       </div>
     }
 

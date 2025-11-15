@@ -132,7 +132,6 @@ export class CalendarioComponent implements OnInit {
 
 
   tareaHoraInicio = ''; // Inicializado a cadena vacía
-  tareaHoraFin = ''; // Inicializado a cadena vacía
   tareaTodoElDia = true; // Por defecto es 'Todo el día'
 
   tareas = signal<CalendarTarea[]>([]);
@@ -468,10 +467,9 @@ countTareas(date: Date): number {
     const data = {
       titulo: this.tareaTitulo.trim(),
       descripcion: this.tareaDescripcion,
-      fecha_inicio: formatearFecha(this.tareaFecha, this.tareaHoraInicio, this.tareaTodoElDia),
-      fecha_fin: this.tareaHoraFin
-        ? formatearFecha(this.tareaFecha, this.tareaHoraFin, this.tareaTodoElDia)
-        : formatearFecha(this.tareaFecha, this.tareaHoraInicio, this.tareaTodoElDia)
+      fecha_inicio: formatearFecha(this.tareaFecha, this.tareaHoraInicio, this.tareaTodoElDia)
+      
+        
     };
 
     console.log('📤 Enviando Tarea', data);
@@ -569,17 +567,7 @@ countTareas(date: Date): number {
       this.tareaHoraInicio = hora?.slice(0, 5) || '';
     }
 
-    if (tar.fecha_fin) {
-      if (tar.fecha_fin.includes('T')) {
-        const [fecha, hora] = tar.fecha_fin.split('T');
-        this.tareaHoraFin = hora?.slice(0, 5) || '';
-      } else {
-        const [fecha, hora] = tar.fecha_fin.split(' ');
-        this.tareaHoraFin = hora?.slice(0, 5) || '';
-      }
-    } else {
-      this.tareaHoraFin = '';
-    }
+    
 
     this.tareaDescripcion = tar.descripcion || '';
 
