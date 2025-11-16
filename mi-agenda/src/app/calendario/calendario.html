@@ -12,9 +12,7 @@
          [(ngModel)]="searchTerm"
          placeholder="Buscar"
          class="search-input" />
-  <button *ngIf="isSearching()" (click)="clearSearch()" class="clear-search-btn">
-    <i class="fa-solid fa-xmark"></i>
-  </button>
+
 </div>
 
 <nav class="menu">
@@ -169,17 +167,14 @@
                 <span class="font-semibold text-base">{{ day.date.getDate() }}</span>
                 <span class="text-xs text-gray-500">{{ day.date | date:'MMM' | titlecase }}</span>
 
-                @if (countEvents(day.date) > 0) {
-                    <span class="event-marker evento">
-                        {{ countEvents(day.date) }} Evento{{ countEvents(day.date) === 1 ? '' : 's' }}
-                    </span>
-                }
+            @for (ev of eventosDe(day.date); track ev.id) {
+              <div class="item-mini evento">{{ ev.titulo }}</div>
+            }
 
-                @if (countTareas(day.date) > 0) {
-                    <span class="event-marker tarea">
-                        {{ countTareas(day.date) }} Tarea{{ countTareas(day.date) === 1 ? '' : 's' }}
-                    </span>
-                }
+            @for (tar of tareasDe(day.date); track tar.id) {
+              <div class="item-mini tarea">{{ tar.titulo }}</div>
+            }
+
             </div>
           }
         </div>

@@ -287,6 +287,19 @@ countTareas(date: Date): number {
     }).length;
 }
 
+eventosDe(date: Date) {
+  return this.eventos().filter(e =>
+    this.isSameDay(new Date(e.fecha_inicio), date)
+  );
+}
+
+tareasDe(date: Date) {
+  return this.tareas().filter(t =>
+    this.isSameDay(new Date(t.fecha_inicio), date)
+  );
+}
+
+
   cargarEventos() {
     this.eventosService.getAll().subscribe({
       next: (data) => this.eventos.set(data),
