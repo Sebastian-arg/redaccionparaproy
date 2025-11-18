@@ -19,6 +19,7 @@ class Tarea extends Model
         'fecha_inicio',
         'fecha_fin'
     ];
+    protected $hidden = ['fecha_limite'];
 
     public function user()
     {

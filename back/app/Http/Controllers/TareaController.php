@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Auth;
 *     @OA\Property(property="user_id", type="integer", example=1),
 *     @OA\Property(property="titulo", type="string", example="Comprar pan"),
 *     @OA\Property(property="descripcion", type="string", example="Ir a la panadería a comprar pan"),
-*     @OA\Property(property="fecha_limite", type="string", format="date", example="2025-11-30"),
+*     @OA\Property(property="fecha_inicio", type="string", format="date", example="2025-11-30 00:00:00"),
+*     @OA\Property(property="fecha_fin", type="string", format="date", example="2025-11-30 23:59:59"),
 *     @OA\Property(property="estado", type="string", example="pendiente"),
 *     @OA\Property(property="created_at", type="string", format="date-time"),
 *     @OA\Property(property="updated_at", type="string", format="date-time")
@@ -23,51 +24,28 @@ use Illuminate\Support\Facades\Auth;
 */
 class TareaController extends Controller
 {
-    /**
-    * @OA\Get(
-    *     path="/api/tareas",
-    *     summary="Listar todas las tareas del usuario autenticado",
-    *     tags={"Tareas"},
-    *     security={{"sanctum":{}}},
-    *     @OA\Parameter(
-    *         name="estado",
-    *         in="query",
-    *         description="Filtrar por estado de la tarea (pendiente/completada)",
-    *         required=false,
-    *         @OA\Schema(type="string")
-    *     ),
-    *     @OA\Parameter(
-    *         name="fecha",
-    *         in="query",
-    *         description="Filtrar por fecha límite de la tarea",
-    *         required=false,
-    *         @OA\Schema(type="string", format="date")
-    *     ),
-    *     @OA\Response(
-    *         response=200,
-    *         description="Lista de tareas",
-    *         @OA\JsonContent(
-    *             type="array",
-    *             @OA\Items(ref="#/components/schemas/Tarea")
-    *         )
-    *     )
-    * )
-    */
+/**
+ * @OA\Get(
+ *     path="/api/tareas",
+ *     summary="Listar todas las tareas del usuario autenticado",
+ *     tags={"Tareas"},
+ *     security={{"sanctum":{}}},
+ *     @OA\Response(
+ *         response=200,
+ *         description="Lista de tareas",
+ *         @OA\JsonContent(
+ *             type="array",
+ *             @OA\Items(ref="#/components/schemas/Tarea")
+ *         )
+ *     )
+ * )
+ */
     public function index(Request $request)
     {
-        $query = Tarea::where('user_id', Auth::id());
-
-        if ($request->has('estado')) {
-            $query->where('estado', $request->estado);
-        }
-
-        if ($request->has('fecha')) {
-            $query->whereDate('fecha_limite', $request->fecha);
-        }
-
-        $tareas = $query->get();
+        $tareas = Tarea::where('user_id', Auth::id())->get();
         return response()->json($tareas);
     }
+
 
     /**
     * @OA\Post(
@@ -81,7 +59,8 @@ class TareaController extends Controller
     *             required={"titulo"},
     *             @OA\Property(property="titulo", type="string", example="Comprar pan"),
     *             @OA\Property(property="descripcion", type="string", example="Ir a la panadería a comprar pan"),
-    *             @OA\Property(property="fecha_limite", type="string", format="date", example="2025-11-30"),
+    *             @OA\Property(property="fecha_inicio", type="string", format="date", example="2025-11-30 00:00:00"),
+    *             @OA\Property(property="fecha_fin", type="string", format="date", example="2025-11-30 23:59:59"),
     *             @OA\Property(property="estado", type="string", example="pendiente")
     *         )
     *     ),
@@ -128,15 +107,28 @@ class TareaController extends Controller
     *     ),
     *     @OA\Response(
     *         response=404,
-    *         description="Tarea no encontrada"
+    *         description="Tarea no encontrada",
+    *         @OA\JsonContent(
+    *             example={"message": "Tarea no encontrada"}
+    *         )
     *     )
-    * )
+    *  )
     */
+    
     public function show($id)
-    {
-        $tarea = Tarea::where('user_id', Auth::id())->findOrFail($id);
-        return response()->json($tarea);
+{
+    $tarea = Tarea::where('user_id', Auth::id())
+                ->where('id', $id)
+                ->first();
+
+    if (!$tarea) {
+        return response()->json([
+            'message' => 'Tarea no encontrada'
+        ], 404);
     }
+
+    return response()->json($tarea);
+}
 
     /**
     * @OA\Put(
@@ -156,7 +148,8 @@ class TareaController extends Controller
     *         @OA\JsonContent(
     *             @OA\Property(property="titulo", type="string", example="Comprar pan actualizado"),
     *             @OA\Property(property="descripcion", type="string", example="Ir a la panadería y comprar pan y leche"),
-    *             @OA\Property(property="fecha_limite", type="string", format="date", example="2025-11-30"),
+    *             @OA\Property(property="fecha_inicio", type="string", format="date", example="2025-11-30 00:00:00"),
+    *             @OA\Property(property="fecha_fin", type="string", format="date", example="2025-11-30 23:59:59"),
     *             @OA\Property(property="estado", type="string", example="completada")
     *         )
     *     ),
@@ -167,25 +160,38 @@ class TareaController extends Controller
     *     ),
     *     @OA\Response(
     *         response=404,
-    *         description="Tarea no encontrada"
+    *         description="Tarea no encontrada",
+    *         @OA\JsonContent(
+    *             example={"message": "Tarea no encontrada"}
+    *         )
     *     )
     * )
     */
-    public function update(Request $request, $id)
-    {
-        $tarea = Tarea::where('user_id', Auth::id())->findOrFail($id);
+public function update(Request $request, $id)
+{
+    $tarea = Tarea::where('user_id', Auth::id())
+                  ->where('id', $id)
+                  ->first();
 
-        $validated = $request->validate([
-            'titulo' => 'sometimes|required|string|max:255',
-            'descripcion' => 'nullable|string',
-            'fecha_inicio' => 'required|date_format:Y-m-d H:i:s',
-            'fecha_fin' => 'nullable|date_format:Y-m-d H:i:s|after_or_equal:fecha_inicio',
-            'estado' => 'nullable|in:pendiente,completada'
-        ]);
-
-        $tarea->update($validated);
-        return response()->json($tarea);
+    if (!$tarea) {
+        return response()->json([
+            'message' => 'Tarea no encontrada'
+        ], 404);
     }
+
+    $validated = $request->validate([
+        'titulo' => 'sometimes|required|string|max:255',
+        'descripcion' => 'nullable|string',
+        'fecha_inicio' => 'required|date_format:Y-m-d H:i:s',
+        'fecha_fin' => 'nullable|date_format:Y-m-d H:i:s|after_or_equal:fecha_inicio',
+        'estado' => 'nullable|in:pendiente,completada'
+    ]);
+
+    $tarea->update($validated);
+
+    return response()->json($tarea);
+}
+
 
     /**
     * @OA\Delete(
@@ -209,13 +215,21 @@ class TareaController extends Controller
     *     ),
     *     @OA\Response(
     *         response=404,
-    *         description="Tarea no encontrada"
+    *         description="Tarea no encontrada",
+    *         @OA\JsonContent(
+    *             @OA\Property(property="message", type="string", example="Tarea no encontrada")
+    *         )
     *     )
     * )
     */
     public function destroy($id)
     {
-        $tarea = Tarea::where('user_id', Auth::id())->findOrFail($id);
+        $tarea = Tarea::where('user_id', Auth::id())->where('id', $id)->first();
+
+        if (!$tarea) {
+            return response()->json(['message' => 'Tarea no encontrada'], 404);
+        }
+
         $tarea->delete();
 
         return response()->json(['message' => 'Tarea eliminada correctamente']);

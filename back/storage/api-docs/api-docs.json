@@ -546,27 +546,6 @@
                 ],
                 "summary": "Listar todas las tareas del usuario autenticado",
                 "operationId": "6733ab2dc67122575c368d93ff4c1308",
-                "parameters": [
-                    {
-                        "name": "estado",
-                        "in": "query",
-                        "description": "Filtrar por estado de la tarea (pendiente/completada)",
-                        "required": false,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "fecha",
-                        "in": "query",
-                        "description": "Filtrar por fecha límite de la tarea",
-                        "required": false,
-                        "schema": {
-                            "type": "string",
-                            "format": "date"
-                        }
-                    }
-                ],
                 "responses": {
                     "200": {
                         "description": "Lista de tareas",
@@ -611,10 +590,15 @@
                                         "type": "string",
                                         "example": "Ir a la panadería a comprar pan"
                                     },
-                                    "fecha_limite": {
+                                    "fecha_inicio": {
                                         "type": "string",
                                         "format": "date",
-                                        "example": "2025-11-30"
+                                        "example": "2025-11-30 00:00:00"
+                                    },
+                                    "fecha_fin": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2025-11-30 23:59:59"
                                     },
                                     "estado": {
                                         "type": "string",
@@ -675,7 +659,15 @@
                         }
                     },
                     "404": {
-                        "description": "Tarea no encontrada"
+                        "description": "Tarea no encontrada",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "message": "Tarea no encontrada"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -715,10 +707,15 @@
                                         "type": "string",
                                         "example": "Ir a la panadería y comprar pan y leche"
                                     },
-                                    "fecha_limite": {
+                                    "fecha_inicio": {
                                         "type": "string",
                                         "format": "date",
-                                        "example": "2025-11-30"
+                                        "example": "2025-11-30 00:00:00"
+                                    },
+                                    "fecha_fin": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2025-11-30 23:59:59"
                                     },
                                     "estado": {
                                         "type": "string",
@@ -742,7 +739,15 @@
                         }
                     },
                     "404": {
-                        "description": "Tarea no encontrada"
+                        "description": "Tarea no encontrada",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "message": "Tarea no encontrada"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -786,7 +791,20 @@
                         }
                     },
                     "404": {
-                        "description": "Tarea no encontrada"
+                        "description": "Tarea no encontrada",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Tarea no encontrada"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -848,7 +866,7 @@
                 "title": "Tarea",
                 "properties": {
                     "id": {
-                        "description": "* @OA\\Schema(\n*     schema=\"Tarea\",\n*     type=\"object\",\n*     title=\"Tarea\",\n*     @OA\\Property(property=\"id\", type=\"integer\", example=1),\n*     @OA\\Property(property=\"user_id\", type=\"integer\", example=1),\n*     @OA\\Property(property=\"titulo\", type=\"string\", example=\"Comprar pan\"),\n*     @OA\\Property(property=\"descripcion\", type=\"string\", example=\"Ir a la panadería a comprar pan\"),\n*     @OA\\Property(property=\"fecha_limite\", type=\"string\", format=\"date\", example=\"2025-11-30\"),\n*     @OA\\Property(property=\"estado\", type=\"string\", example=\"pendiente\"),\n*     @OA\\Property(property=\"created_at\", type=\"string\", format=\"date-time\"),\n*     @OA\\Property(property=\"updated_at\", type=\"string\", format=\"date-time\")\n* )",
+                        "description": "* @OA\\Schema(\n*     schema=\"Tarea\",\n*     type=\"object\",\n*     title=\"Tarea\",\n*     @OA\\Property(property=\"id\", type=\"integer\", example=1),\n*     @OA\\Property(property=\"user_id\", type=\"integer\", example=1),\n*     @OA\\Property(property=\"titulo\", type=\"string\", example=\"Comprar pan\"),\n*     @OA\\Property(property=\"descripcion\", type=\"string\", example=\"Ir a la panadería a comprar pan\"),\n*     @OA\\Property(property=\"fecha_inicio\", type=\"string\", format=\"date\", example=\"2025-11-30 00:00:00\"),\n*     @OA\\Property(property=\"fecha_fin\", type=\"string\", format=\"date\", example=\"2025-11-30 23:59:59\"),\n*     @OA\\Property(property=\"estado\", type=\"string\", example=\"pendiente\"),\n*     @OA\\Property(property=\"created_at\", type=\"string\", format=\"date-time\"),\n*     @OA\\Property(property=\"updated_at\", type=\"string\", format=\"date-time\")\n* )",
                         "type": "integer",
                         "example": 1
                     },
@@ -864,10 +882,15 @@
                         "type": "string",
                         "example": "Ir a la panadería a comprar pan"
                     },
-                    "fecha_limite": {
+                    "fecha_inicio": {
                         "type": "string",
                         "format": "date",
-                        "example": "2025-11-30"
+                        "example": "2025-11-30 00:00:00"
+                    },
+                    "fecha_fin": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2025-11-30 23:59:59"
                     },
                     "estado": {
                         "type": "string",
