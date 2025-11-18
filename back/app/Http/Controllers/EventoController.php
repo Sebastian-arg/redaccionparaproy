@@ -59,8 +59,8 @@ class EventoController extends Controller
     *             required={"titulo","fecha_inicio"},
     *             @OA\Property(property="titulo", type="string", example="Cumpleaños"),
     *             @OA\Property(property="descripcion", type="string", example="Fiesta sorpresa"),
-    *             @OA\Property(property="fecha_inicio", type="string", format="date", example="2025-11-30"),
-    *             @OA\Property(property="fecha_fin", type="string", format="date", example="2025-11-30"),
+    *             @OA\Property(property="fecha_inicio", type="string", format="date", example="2025-11-30 00:00:00"),
+    *             @OA\Property(property="fecha_fin", type="string", format="date", example="2025-11-30 23:59:59"),
     *             @OA\Property(property="etiqueta", type="string", example="Personal")
     *         )
     *     ),
@@ -108,67 +108,91 @@ class EventoController extends Controller
     *         @OA\JsonContent(ref="#/components/schemas/Evento")
     *     ),
     *     @OA\Response(
-    *         response=404,
-    *         description="Evento no encontrado"
-    *     )
+ *         response=404,
+ *         description="Evento no encontrado",
+ *         @OA\JsonContent(
+ *             example={"message": "Evento no encontrado"}
+ *         )
+ *     )
     * )
     */
     public function show($id)
     {
-        $evento = Evento::where('user_id', Auth::id())->findOrFail($id);
+        $evento = Evento::where('user_id', Auth::id())->where('id', $id)->first();
+        if (!$evento) {
+        return response()->json(["message" => "Evento no encontrado"], 404);
+        }
         return response()->json($evento);
     }
 
-    /**
-    * @OA\Put(
-    *     path="/api/eventos/{id}",
-    *     summary="Actualizar un evento",
-    *     tags={"Eventos"},
-    *     security={{"sanctum":{}}},
-    *     @OA\Parameter(
-    *         name="id",
-    *         in="path",
-    *         description="ID del evento a actualizar",
-    *         required=true,
-    *         @OA\Schema(type="integer")
-    *     ),
-    *     @OA\RequestBody(
-    *         required=true,
-    *         @OA\JsonContent(
-    *             @OA\Property(property="titulo", type="string", example="Cumpleaños actualizado"),
-    *             @OA\Property(property="descripcion", type="string", example="Fiesta sorpresa con amigos"),
-    *             @OA\Property(property="fecha_inicio", type="string", format="date", example="2025-11-30"),
-    *             @OA\Property(property="fecha_fin", type="string", format="date", example="2025-11-30"),
-    *             @OA\Property(property="etiqueta", type="string", example="Trabajo")
-    *         )
-    *     ),
-    *     @OA\Response(
-    *         response=200,
-    *         description="Evento actualizado correctamente",
-    *         @OA\JsonContent(ref="#/components/schemas/Evento")
-    *     ),
-    *     @OA\Response(
-    *         response=404,
-    *         description="Evento no encontrado"
-    *     )
-    * )
-    */
-    public function update(Request $request, $id)
-    {
-        $evento = Evento::where('user_id', Auth::id())->findOrFail($id);
+/**
+ * @OA\Put(
+ *     path="/api/eventos/{id}",
+ *     summary="Actualizar un evento",
+ *     tags={"Eventos"},
+ *     security={{"sanctum":{}}},
+ *
+ *     @OA\Parameter(
+ *         name="id",
+ *         in="path",
+ *         description="ID del evento a actualizar",
+ *         required=true,
+ *         @OA\Schema(type="integer")
+ *     ),
+ *
+ *     @OA\RequestBody(
+ *         required=true,
+ *         @OA\JsonContent(
+ *             @OA\Property(property="titulo", type="string", example="Cumpleaños actualizado"),
+ *             @OA\Property(property="descripcion", type="string", example="Fiesta sorpresa con amigos"),
+ *             @OA\Property(property="fecha_inicio", type="string", example="2025-11-30 00:00:00"),
+ *             @OA\Property(property="fecha_fin", type="string", example="2025-11-30 23:59:59"),
+ *             @OA\Property(property="etiqueta", type="string", example="Trabajo")
+ *         )
+ *     ),
+ *
+ *     @OA\Response(
+ *         response=200,
+ *         description="Evento actualizado correctamente",
+ *         @OA\JsonContent(ref="#/components/schemas/Evento")
+ *     ),
+ *
+ *     @OA\Response(
+ *         response=404,
+ *         description="Evento no encontrado",
+ *         @OA\JsonContent(
+ *             example={"message": "Evento no encontrado"}
+ *         )
+ *     )
+ * )
+ */
 
-        $validated = $request->validate([
-            'titulo' => 'sometimes|required|string|max:255',
-            'descripcion' => 'nullable|string',
-            'fecha_inicio' => 'sometimes|required|date',
-            'fecha_fin' => 'nullable|date|after_or_equal:fecha_inicio',
-            'etiqueta' => 'nullable|string|max:50',
-        ]);
+public function update(Request $request, $id)
+{
+    $evento = Evento::where('user_id', Auth::id())
+                    ->where('id', $id)
+                    ->first();
 
-        $evento->update($validated);
-
-        return response()->json($evento);
+    if (!$evento) {
+        return response()->json([
+            'message' => 'Evento no encontrado'
+        ], 404);
     }
+
+    // Validación
+    $validated = $request->validate([
+        'titulo' => 'sometimes|required|string|max:255',
+        'descripcion' => 'nullable|string',
+        'fecha_inicio' => 'sometimes|required|date_format:Y-m-d H:i:s',
+        'fecha_fin' => 'nullable|date_format:Y-m-d H:i:s|after_or_equal:fecha_inicio',
+        'etiqueta' => 'nullable|string|max:50',
+    ]);
+
+    // Actualiza solo los campos enviados
+    $evento->update($validated);
+
+    return response()->json($evento);
+}
 
     /**
     * @OA\Delete(
@@ -190,19 +214,32 @@ class EventoController extends Controller
     *             @OA\Property(property="message", type="string", example="Evento eliminado correctamente")
     *         )
     *     ),
-    *     @OA\Response(
-    *         response=404,
-    *         description="Evento no encontrado"
-    *     )
+ *     @OA\Response(
+ *         response=404,
+ *         description="Evento no encontrado",
+ *         @OA\JsonContent(
+ *             example={"message": "Evento no encontrado"}
+ *         )
+ *     )
     * )
     */
-    public function destroy($id)
-    {
-        $evento = Evento::where('user_id', Auth::id())->findOrFail($id);
-        $evento->delete();
+public function destroy($id)
+{
+    $evento = Evento::where('user_id', Auth::id())
+                    ->where('id', $id)
+                    ->first();
 
-        return response()->json(['message' => 'Evento eliminado correctamente']);
+    if (!$evento) {
+        return response()->json([
+            'message' => 'Evento no encontrado'
+        ], 404);
     }
+
+    $evento->delete();
+
+    return response()->json([
+        'message' => 'Evento eliminado correctamente'
+    ]);
 }
 
-
+}

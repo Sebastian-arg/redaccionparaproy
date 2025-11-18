@@ -18,8 +18,8 @@ class AuthController extends Controller
     *         required=true,
     *         @OA\JsonContent(
     *             required={"email","password"},
-    *             @OA\Property(property="email", type="string", example="test@example.com"),
-    *             @OA\Property(property="password", type="string", example="123456")
+    *             @OA\Property(property="email", type="string", example="sebastian11@gmail.com"),
+    *             @OA\Property(property="password", type="string", example="seba1234")
     *         )
     *     ),
     *     @OA\Response(
@@ -75,9 +75,9 @@ class AuthController extends Controller
     *         required=true,
     *         @OA\JsonContent(
     *             required={"name","email","password"},
-    *             @OA\Property(property="name", type="string", example="Sebastián"),
-    *             @OA\Property(property="email", type="string", example="sebastian@mail.com"),
-    *             @OA\Property(property="password", type="string", example="123456")
+    *             @OA\Property(property="name", type="string", example="Sebastian"),
+    *             @OA\Property(property="email", type="string", example="sebastian11@gmail.com"),
+    *             @OA\Property(property="password", type="string", example="seba1234")
     *         )
     *     ),
     *     @OA\Response(

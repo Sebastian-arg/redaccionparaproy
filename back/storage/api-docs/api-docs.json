@@ -32,11 +32,11 @@
                                 "properties": {
                                     "email": {
                                         "type": "string",
-                                        "example": "test@example.com"
+                                        "example": "sebastian11@gmail.com"
                                     },
                                     "password": {
                                         "type": "string",
-                                        "example": "123456"
+                                        "example": "seba1234"
                                     }
                                 },
                                 "type": "object"
@@ -111,15 +111,15 @@
                                 "properties": {
                                     "name": {
                                         "type": "string",
-                                        "example": "Sebastián"
+                                        "example": "Sebastian"
                                     },
                                     "email": {
                                         "type": "string",
-                                        "example": "sebastian@mail.com"
+                                        "example": "sebastian11@gmail.com"
                                     },
                                     "password": {
                                         "type": "string",
-                                        "example": "123456"
+                                        "example": "seba1234"
                                     }
                                 },
                                 "type": "object"
@@ -245,12 +245,12 @@
                                     "fecha_inicio": {
                                         "type": "string",
                                         "format": "date",
-                                        "example": "2025-11-30"
+                                        "example": "2025-11-30 00:00:00"
                                     },
                                     "fecha_fin": {
                                         "type": "string",
                                         "format": "date",
-                                        "example": "2025-11-30"
+                                        "example": "2025-11-30 23:59:59"
                                     },
                                     "etiqueta": {
                                         "type": "string",
@@ -311,7 +311,15 @@
                         }
                     },
                     "404": {
-                        "description": "Evento no encontrado"
+                        "description": "Evento no encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "message": "Evento no encontrado"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -353,13 +361,11 @@
                                     },
                                     "fecha_inicio": {
                                         "type": "string",
-                                        "format": "date",
-                                        "example": "2025-11-30"
+                                        "example": "2025-11-30 00:00:00"
                                     },
                                     "fecha_fin": {
                                         "type": "string",
-                                        "format": "date",
-                                        "example": "2025-11-30"
+                                        "example": "2025-11-30 23:59:59"
                                     },
                                     "etiqueta": {
                                         "type": "string",
@@ -383,7 +389,15 @@
                         }
                     },
                     "404": {
-                        "description": "Evento no encontrado"
+                        "description": "Evento no encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "message": "Evento no encontrado"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
@@ -427,7 +441,15 @@
                         }
                     },
                     "404": {
-                        "description": "Evento no encontrado"
+                        "description": "Evento no encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "message": "Evento no encontrado"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
